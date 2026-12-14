@@ -97,16 +97,41 @@
     box.appendChild(f);
     a.replaceWith(box);
   });
-  // topic chips above the video grid
+  // topic chips above the video grid (and RFI playlist/topic + search filter)
   document.querySelectorAll('.video-filter').forEach(function (bar) {
-    var grid = bar.closest('.video-head').nextElementSibling;
+    var head = bar.closest('.video-head, .rfi-head');
+    var grid = head && head.nextElementSibling;
+    if (!grid) return;
+    var search = head.querySelector('.rfi-search');
+    var countEl = head.querySelector('#rfi-count');
+    var KM = '០១២៣៤៥៦៧៨៩';
+    function toKm(n) { return String(n).replace(/\d/g, function (d) { return KM[d]; }); }
+    function apply() {
+      var chip = bar.querySelector('.vf-chip.on');
+      var kind = chip ? (chip.getAttribute('data-kind') || 'topic') : 'all';
+      var val = chip ? (chip.getAttribute('data-val') || chip.getAttribute('data-topic') || '') : '';
+      var q = search ? search.value.trim().toLowerCase() : '';
+      var cards = grid.querySelectorAll('.video-card');
+      var shown = 0;
+      cards.forEach(function (card) {
+        var okCat = !val || (kind === 'playlist'
+          ? card.getAttribute('data-playlist') === val
+          : card.getAttribute('data-topic') === val);
+        var hay = (card.getAttribute('data-title') || card.textContent || '').toLowerCase();
+        var okQ = !q || hay.indexOf(q) !== -1;
+        var vis = okCat && okQ;
+        card.hidden = !vis;
+        if (vis) shown++;
+      });
+      if (countEl) countEl.textContent = 'បង្ហាញ ' + toKm(shown) + ' / ' + toKm(cards.length);
+    }
     bar.addEventListener('click', function (e) {
       var chip = e.target.closest('.vf-chip');
       if (!chip) return;
       bar.querySelectorAll('.vf-chip').forEach(function (c) { c.classList.toggle('on', c === chip); });
-      var t = chip.getAttribute('data-topic');
-      grid.querySelectorAll('.video-card').forEach(function (card) { card.hidden = !!t && card.getAttribute('data-topic') !== t; });
+      apply();
     });
+    if (search) search.addEventListener('input', apply);
   });
 })();
 

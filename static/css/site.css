@@ -802,6 +802,7 @@ a.card:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-co
 .video-feature { display: grid; grid-template-columns: 1.55fr 1fr; gap: 32px; align-items: center; padding: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius) + 6px); box-shadow: var(--shadow-sm); }
 .vf-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 .vf-body h3 { font-size: clamp(20px, 2.2vw, 26px); }
+.vf-desc { margin: 10px 0 4px; font-size: 15.5px; line-height: 1.75; color: var(--ink-2); }
 .vf-by { display: flex; align-items: center; gap: 7px; margin: 8px 0 14px; color: var(--ink-3); font-size: 15px; }
 .vf-by .ic { color: #c4302b; }
 .video-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 48px 0 18px; }
@@ -815,8 +816,9 @@ a.card:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-co
 .video-card { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-sm); overflow: hidden; }
 .video-card .yt { border-radius: 0; }
 .video-card[hidden] { display: none; }
-.vc-body { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px 16px 16px; }
+.vc-body { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px 16px 16px; }
 .vc-body h3 { font-size: 16.5px; line-height: 1.6; }
+.vc-desc { font-size: 14px; line-height: 1.65; color: var(--ink-2); margin: 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .channel-card { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 32px; padding: 16px 20px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius); }
 .ch-ic { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: #c4302b; color: #fff; }
 .ch-t { flex: 1; display: flex; flex-direction: column; line-height: 1.4; }
@@ -840,6 +842,28 @@ a.card:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-co
 .video-card.short h3 { font-size: 15px; line-height: 1.55; }
 @media (max-width: 640px) {
   .shorts-row { grid-template-columns: 1fr 1fr; gap: 12px; }
+}
+/* RFI Khmer curated scholar & universe stories (pages/listen.html) */
+.rfi-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 28px; padding: 18px 22px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius); }
+.rfi-banner h2 { font-size: 20px; margin: 6px 0 4px; }
+.rfi-banner p { margin: 0; color: var(--ink-3); max-width: 64ch; }
+.rfi-credit { display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px; padding: 18px 22px; background: var(--surface-2); border: 1px solid var(--line); border-left: 4px solid #c4302b; border-radius: var(--radius); }
+.rfi-credit-body p { margin: 8px 0 0; color: var(--ink-2); line-height: 1.75; }
+.rfi-credit-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.rfi-head { margin: 42px 0 18px; display: flex; flex-direction: column; gap: 12px; }
+.rfi-head-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+.rfi-head-top h2 { font-size: 24px; margin: 0; }
+.rfi-count { font-size: 14px; font-weight: 600; color: var(--ink-3); }
+.rfi-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.rfi-search { min-width: 260px; flex: 1 1 280px; max-width: 420px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); font: inherit; font-size: 14.5px; }
+.rfi-search:focus { outline: 2px solid var(--teal); border-color: var(--teal); }
+.vc-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip-pl { background: var(--surface-2); color: var(--ink-2); border: 1px solid var(--line); }
+.vc-src { display: inline-flex; align-items: center; gap: 5px; margin-top: auto; padding-top: 4px; font-size: 13px; color: var(--ink-3); text-decoration: none; }
+.vc-src:hover { color: var(--teal); }
+.vc-src .ic { color: #c4302b; }
+@media (max-width: 640px) {
+  .rfi-search { max-width: none; width: 100%; }
 }
 
 /* the closed dropdown menus near the right edge stick out of a ~1000 px window: no sideways scroll for them */
