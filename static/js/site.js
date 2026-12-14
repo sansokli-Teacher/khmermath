@@ -86,7 +86,8 @@
     if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button > 0) return;
     e.preventDefault();
     var f = document.createElement('iframe');
-    f.src = 'https://www.youtube-nocookie.com/embed/' + a.getAttribute('data-yt') + '?autoplay=1&rel=0';
+    var start = a.getAttribute('data-start');
+    f.src = 'https://www.youtube-nocookie.com/embed/' + a.getAttribute('data-yt') + '?autoplay=1&rel=0' + (start ? '&start=' + encodeURIComponent(start) : '');
     f.title = a.getAttribute('data-title') || 'YouTube';
     f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
     f.allowFullscreen = true;

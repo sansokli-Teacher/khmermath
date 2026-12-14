@@ -690,7 +690,13 @@ span.anim-link { display: block; }
 .km-sheets { margin: 0 0 26px; padding: 16px; border-radius: 16px; border: 1px solid #cfe0dd; background: #f4faf9; }
 .km-sheets .km-h { margin: 0 0 8px; font-size: 18px; }
 .km-sheets p { margin: 0 0 12px; color: #3f4f63; }
-.km-sheet-btns { display: flex; flex-wrap: wrap; gap: 10px; }
+.km-sheet-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.km-sheet-part { padding-top: 10px; margin-top: 10px; border-top: 1px solid #d9eae7; }
+.km-sheet-part:first-of-type { padding-top: 0; margin-top: 0; border-top: 0; }
+.km-sheet-topic { font-weight: 700; color: #1f4d4d; font-size: 15px; margin-bottom: 8px; }
+.km-sheet-groups { display: grid; gap: 8px; }
+.km-sheet-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.km-sheet-lbl { min-width: 112px; font-weight: 700; font-size: 14px; color: #1f4d4d; }
 .km-ws-video { margin-top: 16px; padding: 14px 16px; border-radius: 12px; border: 1px solid #cfe0dd; background: #fff; }
 .km-ws-video.km-video-soon { background: #fafbfa; border-style: dashed; }
 .km-ws-video .km-video-title { margin: 0 0 8px; }
