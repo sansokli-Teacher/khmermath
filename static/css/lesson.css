@@ -43,7 +43,7 @@
 .ls-paper h4 { margin: 18px 0 6px; color: var(--teal-d); font-size: 16.5px; }
 .ls-paper > h2:first-child { margin-top: 0; }
 .ls-paper a { color: var(--teal-d); }
-.ls-paper .center { text-align: center; }
+.ls-paper .center { text-align: center; margin: 12px 0; }
 .ls-paper .right { text-align: right; }
 .ls-paper .md { position: relative; margin: .4em 0; overflow-x: auto; overflow-y: hidden; }
 .ls-paper .md .katex-display { margin: .25em 0; }
@@ -575,7 +575,7 @@ span.anim-link { display: block; }
 /* the printed page of the textbook, beside a heading */
 .ls-paper .pg { float: right; margin-left: 10px; padding: 1px 9px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--surface-2); color: var(--ink-3); font-size: 12.5px; font-weight: 600; line-height: 1.6; }
 
-.ls-paper img.illus { max-width: min(100%, 460px); height: auto; border-radius: 10px; }
+.ls-paper img.illus { display: block; margin: 0 auto; max-width: min(100%, 420px); height: auto; border-radius: 10px; }
 
 /* the rules to remember — «ជាទូទៅ», «វិធាន», «លក្ខណៈ», «ទ្រឹស្តីបទ» ...: a dark panel with gold title */
 .ls-paper .bx-rule {
