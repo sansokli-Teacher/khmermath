@@ -48,6 +48,76 @@
     }
   }, true);
 
+  // the parts of a section (1.1, 1.2 ...): an id each and a line in the menu under their section,
+  // so a long lesson can be read part by part
+  var toc = document.querySelector('.ls-toc');
+  if (paper && toc) {
+    var inMenu = {};
+    Array.prototype.forEach.call(toc.querySelectorAll('a[href^="#"]'), function (a) { inMenu[a.getAttribute('href').slice(1)] = a.parentNode; });
+    var after = null, np = 0;
+    Array.prototype.forEach.call(paper.querySelectorAll('h3[id], h4'), function (h) {
+      if (h.tagName === 'H3') { after = inMenu[h.id] || null; return; }
+      if (!after || h.closest('.bx, details, .calc-wrapper') || !/^[0-9០-៩]+\s*\.\s*[0-9០-៩]+/.test(h.textContent.trim())) return;
+      if (!h.id) h.id = 'p' + (++np);
+      var li = document.createElement('li'), a = document.createElement('a');
+      li.className = 'sub2'; a.href = '#' + h.id; a.textContent = h.textContent.trim();
+      li.appendChild(a); after.parentNode.insertBefore(li, after.nextSibling); after = li;
+    });
+  }
+
+  // on a phone the menu stays at the top of the page: a button that follows the reader opens it anywhere,
+  // and a thin bar shows how much of the lesson is read
+  var jump = null, jumpLabel = null;
+  if (paper && toc) {
+    var bar = document.createElement('div'); bar.className = 'km-readbar'; bar.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(bar);
+    jump = document.createElement('div'); jump.className = 'km-jump';
+    jump.innerHTML = '<button type="button" class="km-jump-btn" aria-expanded="false"><span class="km-jump-ic">☰</span><span class="km-jump-t">មាតិកា</span></button>' +
+      '<div class="km-jump-panel" hidden><div class="km-jump-h"><b>ក្នុងមេរៀននេះ</b><button type="button" class="km-jump-x" aria-label="បិទ">✕</button></div>' +
+      '<ol></ol><a class="km-jump-top" href="#top">↑ ទៅខាងលើ</a></div>';
+    var olist = jump.querySelector('ol');
+    Array.prototype.forEach.call(toc.querySelectorAll('li'), function (li) { olist.appendChild(li.cloneNode(true)); });
+    document.body.appendChild(jump);
+    jumpLabel = jump.querySelector('.km-jump-t');
+    var btn = jump.querySelector('.km-jump-btn'), panel = jump.querySelector('.km-jump-panel');
+    var setOpen = function (open) { panel.hidden = !open; btn.setAttribute('aria-expanded', open ? 'true' : 'false'); jump.classList.toggle('open', open); };
+    btn.addEventListener('click', function () { setOpen(panel.hidden); });
+    jump.querySelector('.km-jump-x').addEventListener('click', function () { setOpen(false); });
+    panel.addEventListener('click', function (e) {
+      var a = e.target.closest('a'); if (!a) return;
+      setOpen(false);
+      if (a.classList.contains('km-jump-top')) { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+    document.addEventListener('click', function (e) { if (!panel.hidden && !jump.contains(e.target)) setOpen(false); });
+    var side = document.querySelector('.ls-side'), ticking = false;
+    var onScroll = function () {
+      ticking = false;
+      var r = paper.getBoundingClientRect(), total = r.height - window.innerHeight;
+      var done = total > 0 ? Math.min(1, Math.max(0, -r.top / total)) : 1;
+      bar.style.transform = 'scaleX(' + done.toFixed(4) + ')';
+      var past = side ? side.getBoundingClientRect().bottom < 0 : window.scrollY > 600;
+      jump.classList.toggle('show', past);
+      var cur = null, line = window.innerHeight * 0.3;        // the part being read: the last heading above a third of the screen
+      for (var i = 0; i < marks.length; i++) { if (marks[i].h.getBoundingClientRect().top < line) cur = marks[i].a; else break; }
+      if (cur && cur !== shown) { shown = cur; onHere(cur); }
+    };
+    var shown = null, marks = [];
+    Array.prototype.forEach.call(toc.querySelectorAll('a[href^="#"]'), function (a) {
+      var h = document.getElementById(a.getAttribute('href').slice(1)); if (h) marks.push({ h: h, a: a });
+    });
+    marks.sort(function (x, y) { return x.h.compareDocumentPosition(y.h) & 2 ? 1 : -1; });
+    window.addEventListener('scroll', function () { if (!ticking) { ticking = true; window.requestAnimationFrame(onScroll); } }, { passive: true });
+    window.addEventListener('resize', onScroll);
+    onScroll();
+  }
+  function onHere(a) {
+    if (!jump) return;
+    jumpLabel.textContent = a.textContent;
+    var href = a.getAttribute('href');
+    Array.prototype.forEach.call(jump.querySelectorAll('ol a'), function (b) { b.classList.toggle('here', b.getAttribute('href') === href); });
+  }
+
   // mark the section being read, and keep it visible in the menu without moving the page
   var links = Array.prototype.slice.call(document.querySelectorAll('.ls-toc a'));
   if (!links.length || !('IntersectionObserver' in window)) return;
@@ -60,9 +130,12 @@
       links.forEach(function (a) { a.classList.remove('here'); });
       var a = byId[en.target.id];
       a.classList.add('here');
+      onHere(a);
       var list = a.closest('.ls-toc');
       if (window.matchMedia('(max-width: 960px)').matches) {
-        list.scrollLeft = a.parentNode.offsetLeft - 12;
+        var li = a.parentNode;                       // the parts (1.1, 1.2 ...) are not in the row on a phone: show their section
+        while (li && li.offsetParent === null) li = li.previousElementSibling;
+        if (li) list.scrollLeft = li.offsetLeft - 12;
       } else {
         var box = a.closest('.ls-side-box');
         if (a.offsetTop < box.scrollTop || a.offsetTop + a.offsetHeight > box.scrollTop + box.clientHeight) {
