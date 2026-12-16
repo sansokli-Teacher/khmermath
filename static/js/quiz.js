@@ -13,6 +13,8 @@
   try { store = JSON.parse(localStorage.getItem(key) || '{}'); } catch (e) { store = {}; }
   function save() { try { localStorage.setItem(key, JSON.stringify(store)); } catch (e) { /* private mode: fine */ } }
   function kh(n) { return String(n).replace(/\d/g, function (d) { return KH[d]; }); }
+  // inside \( ... \) a '<' is maths, not the start of a tag (\(a<b\) would otherwise swallow the text after it)
+  function tex(s) { return String(s).replace(/\\\(([\s\S]*?)\\\)/g, function (m) { return m.replace(/</g, '&lt;'); }); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function digits(s) {                       // "1 190", "1,190", "១១៩០ ក្បាល" -> 1190; "0.75", "-2.5" keep their decimals
     s = String(s).replace(/[០-៩]/g, function (d) { return KH.indexOf(d); });
@@ -98,7 +100,7 @@
     qs.forEach(function (q, i) {
       var item = el('div', 'qz-q');
       item.appendChild(el('div', 'qz-top', '<span class="qz-n">' + kh(i + 1) + '</span><span class="qz-lv qz-lv-' + q.level + '">' + LEVEL[q.level] + '</span>'));
-      item.appendChild(el('p', 'qz-stem', q.stem));
+      item.appendChild(el('p', 'qz-stem', tex(q.stem)));
       var body = el('div', 'qz-body');
       var input = null, choice = null;
       if (q.type === 'num') {
@@ -115,7 +117,7 @@
           var lab = el('label', 'qz-opt');
           var r = el('input'); r.type = 'radio'; r.name = 'qz' + q.no; r.value = k;
           r.addEventListener('change', function () { choice = k; });
-          lab.appendChild(r); lab.appendChild(el('span', 'qz-ot', t));
+          lab.appendChild(r); lab.appendChild(el('span', 'qz-ot', tex(t)));
           grp.appendChild(lab);
         });
         body.appendChild(grp);
@@ -127,7 +129,7 @@
       var retry = el('button', 'qz-btn qz-ghost', 'ធ្វើម្ដងទៀត'); retry.type = 'button'; retry.hidden = true;
       bar.appendChild(check); bar.appendChild(hintB); bar.appendChild(retry);
       item.appendChild(bar);
-      var hint = el('div', 'qz-hint', '<b>គន្លឹះ៖</b> ' + q.hint); hint.hidden = true;
+      var hint = el('div', 'qz-hint', '<b>គន្លឹះ៖</b> ' + tex(q.hint)); hint.hidden = true;
       var fb = el('div', 'qz-fb'); fb.hidden = true; fb.setAttribute('aria-live', 'polite');
       item.appendChild(hint); item.appendChild(fb);
 
@@ -139,7 +141,7 @@
         item.classList.toggle('qz-ok', ok); item.classList.toggle('qz-bad', !ok);
         fb.innerHTML = '<b>' + (ok ? '✓ ត្រឹមត្រូវ' : '✗ មិនត្រឹមត្រូវ') + '</b>' +
           (ok ? '' : (q.type === 'num' ? ' · ចម្លើយ៖ <b>' + q.answer.toLocaleString('en').replace(/,/g, ' ') + (q.unit ? ' ' + q.unit : '') + '</b>' : '')) +
-          '<div class="qz-sol"><b>ដំណោះស្រាយ៖</b> ' + q.sol + '</div>';
+          '<div class="qz-sol"><b>ដំណោះស្រាយ៖</b> ' + tex(q.sol) + '</div>';
         fb.hidden = false; math(fb);
         lock(true);
       }
