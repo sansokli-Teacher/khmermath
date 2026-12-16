@@ -65,6 +65,168 @@
     });
   }
 
+  // one part at a time: the lesson shows one part (or, in a long part, one sub-part 1.1, 1.2 ...) with
+  // "next" and "before" buttons and a row of part buttons at the top; "show the whole lesson" gives the full page back.
+  // Nothing is moved: blocks of the other parts only get the class km-off. Without this script the page is whole.
+  var parts = null;
+  (function () {
+    if (!paper || !paper.classList.contains('ls-paper')) return;
+    var kids = Array.prototype.slice.call(paper.children);
+    // Grades 7-10: a part is <h3 id="uN"> (the exercises after it are an <h2>); Grades 11-12 Science: every part is <h2 id="sN">
+    var byH3 = kids.filter(function (k) { return k.tagName === 'H3' && /^u\d+$/.test(k.id); }).length >= 2;
+    var isHead = byH3 ? function (k) { return k.tagName === 'H3' && /^u\d+$/.test(k.id); } : function (k) { return k.tagName === 'H2' && /^s\d+$/.test(k.id); };
+    if (kids.filter(isHead).length < 2) return;
+    var subTag = byH3 ? 'H4' : 'H3', NUM = /^[0-9០-៩]+\s*\./;
+    var KH = '០១២៣៤៥៦៧៨៩', kh = function (n) { return String(n).replace(/\d/g, function (d) { return KH[d]; }); };
+    var title = function (h) { return h.textContent.trim().replace(/\s+/g, ' '); };
+    var tail = function (k) { return k.matches('aside.report, nav.ls-pager, p.ls-copy, script'); };
+
+    // the parts: blocks before the first section go with part 1; each <h3 id="uN"> starts a part; an <h2> (the exercises) starts the last
+    var groups = [], cur = { head: null, els: [] }, pre = [];
+    kids.forEach(function (k) {
+      if (tail(k)) return;
+      if (isHead(k) || (byH3 && k.tagName === 'H2' && groups.length + (cur.head ? 1 : 0) > 0)) {
+        if (cur.head) groups.push(cur); else pre = cur.els;
+        cur = { head: k, els: [k], sec: byH3 && k.tagName === 'H3' ? k.id : null, num: NUM.test(k.textContent.trim()) };
+      } else cur.els.push(k);
+    });
+    if (cur.head) groups.push(cur);
+    groups[0].els = pre.concat(groups[0].els);
+
+    // a long part (more than about five screens) is read sub-part by sub-part, at its numbered headings 1.1, 1.2 ...
+    var screen = Math.max(window.innerHeight || 700, 600), steps = [];
+    groups.forEach(function (g, gi) {
+      var cuts = [];
+      g.els.forEach(function (k, i) { if (k.tagName === subTag && /^[0-9០-៩]+\s*\.\s*[0-9០-៩]+/.test(k.textContent.trim())) cuts.push(i); });
+      var last = g.els[g.els.length - 1], h = last.offsetTop + last.offsetHeight - g.els[0].offsetTop;
+      if (cuts.length < 2 || h < screen * 5) cuts = [];
+      var bounds = [0].concat(cuts.slice(1)).concat([g.els.length]);
+      for (var s = 0; s + 1 < bounds.length; s++) {
+        var els = g.els.slice(bounds[s], bounds[s + 1]);
+        steps.push({ g: gi, sub: s, subs: bounds.length - 1, els: els,
+                     label: cuts.length && s > 0 ? title(g.els[cuts[s]]) : title(g.head) });
+      }
+    });
+    steps.forEach(function (st, i) { st.els.forEach(function (k) { k.kmStep = i; }); });
+
+    var rel = location.pathname, KEY = 'km_part_v1', store = {};
+    try { store = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { store = {}; }
+    var whole = false;
+    try { whole = localStorage.getItem('km_part_mode') === 'all'; } catch (e) { /* private mode */ }
+
+    // the bar at the top: one button per part, where you are, and "whole lesson"
+    var nav = document.createElement('nav');
+    nav.className = 'km-parts'; nav.setAttribute('aria-label', 'ផ្នែកនៃមេរៀន');
+    nav.innerHTML = '<div class="km-parts-row"></div><div class="km-parts-meta"><span class="km-parts-now"></span>' +
+      '<button type="button" class="km-parts-all"></button></div>';
+    var row = nav.querySelector('.km-parts-row');
+    groups.forEach(function (g, gi) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'km-part' + (g.num ? '' : ' km-part-ex'); b.title = title(g.head);
+      b.innerHTML = g.num ? '<b>' + kh(title(g.head).match(/^[0-9០-៩]+(?:\s*\.\s*[0-9០-៩]+)*/)[0].replace(/\s+/g, '')) + '</b>' : (/លំហាត់/.test(title(g.head)) ? '<b>✎</b>' : '') + '<span>' + title(g.head) + '</span>';
+      b.addEventListener('click', function () { for (var i = 0; i < steps.length; i++) if (steps[i].g === gi) { go(i, true); break; } });
+      row.appendChild(b);
+    });
+    paper.insertBefore(nav, paper.firstChild);
+    var now = nav.querySelector('.km-parts-now'), allBtn = nav.querySelector('.km-parts-all');
+
+    // the buttons at the bottom
+    var foot = document.createElement('nav');
+    foot.className = 'km-partnav'; foot.setAttribute('aria-label', 'ទៅផ្នែកផ្សេង');
+    foot.innerHTML = '<button type="button" class="km-pn-prev"></button><button type="button" class="km-pn-next"></button>';
+    var after = kids.filter(tail)[0];
+    paper.insertBefore(foot, after || null);
+    var prevB = foot.querySelector('.km-pn-prev'), nextB = foot.querySelector('.km-pn-next');
+    prevB.addEventListener('click', function () { go(idx - 1, true); });
+    nextB.addEventListener('click', function () { go(idx + 1, true); });
+    var pager = paper.querySelector('nav.ls-pager');
+
+    // a part is "done" when every question of its self-check is answered (or, without a check, once it was opened)
+    function quizDone(sec) {
+      var node = document.getElementById('qz-data'), qs, ans;
+      if (!node) return null;
+      try { qs = JSON.parse(node.textContent).filter(function (q) { return q.sec === sec; }); ans = JSON.parse(localStorage.getItem('qz:' + location.pathname) || '{}'); } catch (e) { return null; }
+      if (!qs.length) return null;
+      var box = document.getElementById('qz-' + sec), want = Math.min(qs.length, parseInt((box && box.getAttribute('data-draw')) || '0', 10) || qs.length);
+      return qs.filter(function (q) { return ans[q.no]; }).length >= want;
+    }
+    function marks() {
+      var seen = (store[rel] && store[rel].seen) || {};
+      Array.prototype.forEach.call(row.children, function (b, gi) {
+        var g = groups[gi], q = g.sec ? quizDone(g.sec) : quizDone('final');
+        b.classList.toggle('done', q === null ? !!seen[gi] : q);
+      });
+    }
+
+    var idx = 0;
+    function paint() {
+      var st = steps[idx], g = groups[st.g];
+      steps.forEach(function (s, i) { s.els.forEach(function (k) { k.classList.toggle('km-off', !whole && i !== idx); }); });
+      Array.prototype.forEach.call(row.children, function (b, gi) { b.classList.toggle('here', !whole && gi === st.g); b.setAttribute('aria-current', !whole && gi === st.g ? 'step' : 'false'); });
+      paper.classList.toggle('km-oneat', !whole);
+      now.textContent = whole ? 'កំពុងបង្ហាញមេរៀនទាំងមូល' :
+        (g.num ? 'ផ្នែកទី ' + kh(groups.filter(function (x, i) { return x.num && i <= st.g; }).length) + ' នៃ ' + kh(groups.filter(function (x) { return x.num; }).length) : title(g.head)) +
+        (st.subs > 1 ? ' · ' + kh(st.sub + 1) + '/' + kh(st.subs) : '');
+      allBtn.textContent = whole ? '☰ មើលម្តងមួយផ្នែក' : '☰ មើលមេរៀនទាំងមូល';
+      foot.hidden = whole;
+      prevB.hidden = idx === 0;
+      prevB.innerHTML = idx > 0 ? '← <span>' + steps[idx - 1].label + '</span>' : '';
+      var nx = steps[idx + 1];
+      nextB.hidden = !nx;
+      if (nx) nextB.innerHTML = '<small>' + (nx.g !== st.g ? (groups[nx.g].num ? 'ផ្នែកបន្ទាប់' : 'បន្ទាប់') : 'បន្ត') + '</small><span>' + nx.label + ' →</span>';
+      if (pager) pager.classList.toggle('km-off', !whole && !!nx);
+      if (!whole) {
+        store[rel] = store[rel] || { seen: {} };
+        store[rel].at = idx; store[rel].seen[st.g] = 1;
+        try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { /* private mode */ }
+      }
+      marks();
+      parts.idx = idx; parts.whole = whole;
+      try { window.dispatchEvent(new Event('scroll')); } catch (e) { /* old browser */ }
+    }
+    function go(i, scroll) {
+      if (i < 0 || i >= steps.length) return;
+      idx = i; paint();
+      if (scroll) nav.scrollIntoView({ block: 'start' });
+    }
+    allBtn.addEventListener('click', function () {
+      whole = !whole;
+      try { localStorage.setItem('km_part_mode', whole ? 'all' : 'one'); } catch (e) { /* private mode */ }
+      paint(); nav.scrollIntoView({ block: 'start' });
+    });
+
+    // a link to something in another part (the menu, the steps at the top, a figure) opens that part first
+    function stepOf(el) {
+      while (el && el.parentNode !== paper) el = el.parentNode;
+      return el && typeof el.kmStep === 'number' ? el.kmStep : -1;
+    }
+    function reveal(id) {
+      var t = id && document.getElementById(id);
+      if (!t || whole) return false;
+      var s = stepOf(t);
+      if (s < 0 || s === idx) return false;
+      idx = s; paint(); return true;
+    }
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href^="#"]');
+      if (!a) return;
+      var id = decodeURIComponent(a.getAttribute('href').slice(1));
+      if (reveal(id)) {                       // the browser then scrolls to it as usual; make sure it does once the part is shown
+        var t = document.getElementById(id);
+        setTimeout(function () { t.scrollIntoView({ block: 'start' }); }, 0);
+      }
+    }, true);
+    window.addEventListener('hashchange', function () { var id = decodeURIComponent(location.hash.slice(1)); if (reveal(id)) document.getElementById(id).scrollIntoView({ block: 'start' }); });
+    document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.qz-go, .qz-reset')) setTimeout(marks, 50); });
+    window.addEventListener('km-mastery', marks);
+
+    parts = { n: steps.length, idx: 0, whole: whole };
+    var start = decodeURIComponent(location.hash.slice(1)), first = start ? stepOf(document.getElementById(start)) : -1;
+    if (first < 0 && store[rel] && store[rel].at < steps.length) first = store[rel].at;
+    idx = Math.max(0, first); paint();
+    if (start && first >= 0) { var t0 = document.getElementById(start); setTimeout(function () { t0.scrollIntoView({ block: 'start' }); }, 0); }
+  })();
+
   // on a phone the menu stays at the top of the page: a button that follows the reader opens it anywhere,
   // and a thin bar shows how much of the lesson is read
   var jump = null, jumpLabel = null;
@@ -95,11 +257,15 @@
       ticking = false;
       var r = paper.getBoundingClientRect(), total = r.height - window.innerHeight;
       var done = total > 0 ? Math.min(1, Math.max(0, -r.top / total)) : 1;
+      if (parts && !parts.whole) done = (parts.idx + done) / parts.n;     // one part at a time: the bar counts the parts
       bar.style.transform = 'scaleX(' + done.toFixed(4) + ')';
       var past = side ? side.getBoundingClientRect().bottom < 0 : window.scrollY > 600;
       jump.classList.toggle('show', past);
       var cur = null, line = window.innerHeight * 0.3;        // the part being read: the last heading above a third of the screen
-      for (var i = 0; i < marks.length; i++) { if (marks[i].h.getBoundingClientRect().top < line) cur = marks[i].a; else break; }
+      for (var i = 0; i < marks.length; i++) {
+        if (marks[i].h.offsetParent === null) continue;      // a heading of a part that is not shown
+        if (marks[i].h.getBoundingClientRect().top < line) cur = marks[i].a; else break;
+      }
       if (cur && cur !== shown) { shown = cur; onHere(cur); }
     };
     var shown = null, marks = [];
