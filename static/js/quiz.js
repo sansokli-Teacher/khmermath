@@ -14,11 +14,12 @@
   function save() { try { localStorage.setItem(key, JSON.stringify(store)); } catch (e) { /* private mode: fine */ } }
   function kh(n) { return String(n).replace(/\d/g, function (d) { return KH[d]; }); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
-  function digits(s) {                       // "1 190", "1,190", "១១៩០ ក្បាល" -> 1190
+  function digits(s) {                       // "1 190", "1,190", "១១៩០ ក្បាល" -> 1190; "0.75", "-2.5" keep their decimals
     s = String(s).replace(/[០-៩]/g, function (d) { return KH.indexOf(d); });
     var neg = /^\s*[-−–]/.test(s);
-    s = s.replace(/[^0-9]/g, '');
-    return s === '' ? null : (neg ? -1 : 1) * parseInt(s, 10);
+    s = s.replace(/[^0-9.]/g, '').replace(/\.$/, '');
+    if (s === '' || s === '.' || (s.match(/\./g) || []).length > 1) return null;
+    return (neg ? -1 : 1) * parseFloat(s);
   }
   function math(root) {
     if (window.renderMathInElement) {
@@ -27,7 +28,7 @@
   }
 
 
-  // Mastery: 80% or more on the whole-lesson check (the "final" box, else all questions) unlocks the next lesson.
+  // Mastery: 80% or more of all the lesson's check questions unlocks the next lesson.
   var PASS = 0.8;
   var root = (function () { try { return new URL('../../', document.currentScript.src).pathname; } catch (e) { return '/'; } })();
   var rel = (location.pathname.indexOf(root) === 0 ? location.pathname.slice(root.length) : location.pathname.replace(/^\//, '')).replace(/index\.html$/, '');
@@ -57,8 +58,10 @@
     var sec = box.getAttribute('data-sec'), n = parseInt(box.getAttribute('data-draw') || '0', 10);
     return n ? drawn(sec, n) : data.filter(function (q) { return q.sec === sec; });
   }
-  var scopeBox = document.querySelector('.qz[data-sec="final"]') || null;
-  var scope = scopeBox ? boxQuestions(scopeBox) : data;
+  // the trophy counts every question shown on the page (each box's drawn set), so one lucky answer is not "mastered"
+  var scope = [];
+  Array.prototype.forEach.call(document.querySelectorAll('.qz[data-sec]'), function (box) { scope = scope.concat(boxQuestions(box)); });
+  if (!scope.length) scope = data;
   function mastery() {
     var ok = 0, done = 0;
     scope.forEach(function (q) { var s = store[q.no]; if (s) { done++; if (s.ok) ok++; } });
@@ -100,7 +103,7 @@
       var input = null, choice = null;
       if (q.type === 'num') {
         var row = el('div', 'qz-row');
-        input = el('input', 'qz-in'); input.type = 'text'; input.setAttribute('inputmode', 'numeric'); input.setAttribute('autocomplete', 'off');
+        input = el('input', 'qz-in'); input.type = 'text'; input.setAttribute('inputmode', q.answer < 0 ? 'text' : 'decimal');   // phone keypads: 'numeric' has no '.' and no '−' input.setAttribute('autocomplete', 'off');
         input.setAttribute('aria-label', 'ចម្លើយ'); input.placeholder = 'វាយចម្លើយ';
         row.appendChild(input);
         if (q.unit) row.appendChild(el('span', 'qz-unit', q.unit));
@@ -149,7 +152,7 @@
         if (q.type === 'num') {
           var v = digits(input.value);
           if (v === null) { input.focus(); return; }
-          ok = v === q.answer;
+          ok = Math.abs(v - q.answer) < 1e-9;
           store[q.no] = { ok: ok, v: input.value };
         } else {
           if (choice === null) return;
